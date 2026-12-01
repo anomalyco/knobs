@@ -418,3 +418,24 @@ describe("TableField 1–6 column contract", () => {
     expect(() => table({ columns: ["1", "2", "3", "4", "5", "6", "7"] })).toThrow(/1–6/)
   })
 })
+
+describe("action row static shortcut cap", () => {
+  it("applies .knobs-keys[data-static] class to non-rebindable action shortcut chips", async () => {
+    const { action, defineControls } = await import("../src/index.js")
+    const { mountPanel } = await import("../src/panel/index.js")
+    const store = defineControls("test-static-action-cap", {
+      fire: action("Fire", { shortcut: "k", run: () => {} }),
+    })
+    const host = document.createElement("div")
+    document.body.append(host)
+    const panel = mountPanel(store, host)
+    try {
+      const chip = panel.element.querySelector("kbd.knobs-keys[data-static]")
+      expect(chip).not.toBeNull()
+      expect(chip?.textContent).toBe("K")
+    } finally {
+      panel.dispose()
+      host.remove()
+    }
+  })
+})
