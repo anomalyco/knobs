@@ -33,7 +33,7 @@ cd knobs && bun install && bun run build
 | --- | --- |
 | `knobs` | Schema constructors, `defineControls`, `createRemoteControls`, sampling/CSS helpers, `unlock` |
 | `knobs/panel` | `mountPanel`, `mountPage`, `createPanel`, page-wide `hints`, `sound`, WebGPU overlay |
-| `knobs/react` · `knobs/solid` | `useControls`, `useValue`, `useModified`, `<Knobs>`, `<KnobsPanel>`, `<VariantSwitcher>` |
+| `knobs/react` · `knobs/solid` | `useControls`, `useValue` / `useValues`, `useModified`, `<Knobs>`, `<KnobsPanel>`, `<VariantSwitcher>` |
 | `knobs/themes` | `themes` (`knobs`, `void`, `review`), `defineTheme`, `labPreset`, `problemsPreset` |
 | `knobs/ui` (`/react`, `/solid`) | `split`, virtualized `tree`, overlays, `timeline`, `tracks`, `bento`, `canvas`, `activity`, `readout` |
 | `knobs/review` (`/react`, `/solid`) | `walkthrough`, `compare`, `player`, `codeDiff`, `diffReview`, `history`, `facts`, `decision` |
@@ -150,7 +150,7 @@ fx.watch("fps", 60)
 | `toggle(value, { random? })` | Boolean switch (excluded from Random/Mutate unless `random: true`) |
 | `spring({ duration?, bounce? }?, meta?)` · `flatSpring(...)` | SwiftUI-style spring (`0.05–2s`, bounce `-0.5–1`) with live step-response curve; `springCss` / `springMotion` |
 | `color(input, meta?)` | Hex / `oklch()` / `{ l, c, h }` normalized to sRGB-safe `oklch()`; `colorHex`, `parseColor` |
-| `point({ x, y }, { min, max, step? })` | 2D XY pad (scalar or per-axis bounds) |
+| `point({ x, y }, { min?, max?, step? }?)` | 2D XY pad (`0..1` default bounds; scalar or per-axis bounds) |
 | `easing(bezierOrName, meta?)` | Cubic bezier `[x1, y1, x2, y2]` + named presets (`EASINGS`); `bezierCss`, `bezierPoint` |
 | `gradient(stops, { space?, presets? })` | 2–32 stop ramp in `oklab` or `srgb`; `sampleGradient`, `gradientCss` |
 | `curve(pointsOrShape, { range?, interp?, shapes?, presets? })` | 1D curve (`smooth` monotone cubic, `linear`, `step`); `sampleCurve`, `CURVE_SHAPES` |
@@ -238,8 +238,8 @@ Three themes ship in `knobs/themes`: `themes.knobs` (default frosted dark/light)
 
 - **Read & subscribe:** `get()`, `getServerSnapshot()`, `locked`, `enabled`, `subscribe(fn)`, `code("ts" | "json" | "jsx", values?)`
 - **Mutate & sync:** `set(patch, { coalesce?, source?, key?, group? })`, `sync(values, { replace?, land?, mixed? })`, `hold(key, on?)`, `setMixed(keys, on?)`, `refresh()`
-- **History & compare:** `undo()`, `redo()`, `canUndo`, `canRedo`, `compare(hold)`, `comparing`
-- **Reset, random & locks:** `reset(keys?)`, `resetKey(key)`, `resetGroup(group)`, `canReset(keys?)`, `isModified(key?)`, `modified()`, `randomize(keys?)`, `mutate(keys?)`, `lock(keys, on?)`, `isLocked(key)`
+- **History & compare:** `undo()`, `redo()`, `canUndo`, `canRedo`, `compare(hold?)`, `endCompare()`, `comparing`
+- **Reset, random & locks:** `reset(keys?)`, `resetKey(key)`, `resetGroup(group)`, `canReset(keys?)`, `isModified(key?)`, `modified()`, `randomize(keys?)`, `mutate(keys?)`, `lock(keys, on?)`, `unlock(keys)`, `isLocked(key)`
 - **Presets & variants:** `preset(id, { coalesce?, scope? })`, `activePreset(scope?)`, `matchingPreset(scope?)`, `baseValues()`, `groupPreset(group, index)`, `variants.{list,save,load,rename,remove,export,import}`
 - **Actions, readouts & DOM:** `action(key, item?)`, `shortcut(key, item?)`, `rebind(key, combo, item?)`, `watch(key, value)`, `watched(key)`, `attach(el, chip?)`, `mount(el, options?)`
 
