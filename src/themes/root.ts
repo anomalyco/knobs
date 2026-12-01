@@ -1,7 +1,7 @@
-import { knobs } from "../themes/knobs.js"
+import { knobs } from "./knobs.js"
 import { tokensCss } from "../tokens/css.js"
-import { DRIVERS } from "./glide.js"
-import { DEFAULT_LINEAR, motionCss } from "./motion.js"
+import { DRIVERS } from "../core/glide.js"
+import { DEFAULT_LINEAR, motionCss } from "../core/motion.js"
 
 /**
  * The class every knobs top-level element carries: panels, chips, menus, the status notice, and

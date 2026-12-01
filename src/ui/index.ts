@@ -17,7 +17,7 @@ export {
   type HintSourceOptions,
   type PageHints,
   type PageHintTarget,
-} from "../panel/page-hints.js"
+} from "./page-hints.js"
 export {
   fuzzy,
   inTriangle,

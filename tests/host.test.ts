@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import rolling from "../src/panel/rolling-css.js"
+import rolling from "../src/shared/rolling-css.js"
 import { rollingModule, rollingSource } from "../scripts/rolling-css.js"
 import {
   choice,
@@ -16,7 +16,7 @@ describe("rolling-number's stylesheet as a module", () => {
   it("matches the installed package (run `bun scripts/rolling-css.ts` after upgrading)", async () => {
     expect(rolling).toBe(rollingSource())
     const { readFileSync } = await import("node:fs")
-    expect(readFileSync("src/panel/rolling-css.ts", "utf8")).toBe(rollingModule(rolling))
+    expect(readFileSync("src/shared/rolling-css.ts", "utf8")).toBe(rollingModule(rolling))
   })
 })
 

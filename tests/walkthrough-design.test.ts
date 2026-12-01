@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
-import { rootCss } from "../src/core/root"
+import { rootCss } from "../src/themes/root"
 import { TOKEN_BY_NAME, TOKENS, type TokenDef } from "../src/tokens/schema"
 import { placeMark, showsAt } from "../src/ui/walkthrough-annotations"
 import { prStatus } from "../src/ui/walkthrough-blocks"

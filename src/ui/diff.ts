@@ -31,7 +31,7 @@ import {
   tune,
   type UiLook,
 } from "./look.js"
-import { parseCssColor, rgbaCss, type Rgba } from "./rgba.js"
+import { parseCssColor, rgbaCss, type Rgba } from "../shared/rgba.js"
 import { icon } from "./icons.js"
 import { overlayScrollbar } from "./scrollbar.js"
 import { selectionPill } from "./selection-pill.js"

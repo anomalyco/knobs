@@ -1,4 +1,4 @@
-import type { Theme } from "../themes/define.js"
+import type { Theme } from "./theme-types.js"
 import {
   cssName,
   DEPRECATED,

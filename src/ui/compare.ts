@@ -1,3 +1,4 @@
+import { elIn } from "../shared/el.js"
 // compare(container, options): a before/after viewer for videos and images. Side by side (the
 // default: a split screen down the middle, zoomed and panned together), a wipe, or (opt in) a
 // difference, drawn by one WebGPU pass (two <video>s with a
@@ -10,7 +11,7 @@
 // so a long page can hold many; every viewer shares one GPU device.
 import { Spring, springMotion } from "../core/spring.js"
 import { FADE as FADE_SPRING, SPRINGS } from "../core/motion.js"
-import { claimsHintKey, hints } from "../panel/page-hints.js"
+import { claimsHintKey, hints } from "./page-hints.js"
 import { acquireFrames, scrubCaching, type CachedFrame, type FrameCache } from "./compare-frames.js"
 import { createCompareGpu, MODE_INDEX, type CompareGpu } from "./compare-gpu.js"
 import {
@@ -54,7 +55,7 @@ import {
 } from "./compare-model.js"
 import { icon } from "./icons.js"
 import { applyLook, frameLoop, isTypingTarget, reducedMotion, tune, type UiLook } from "./look.js"
-import { tokenColor } from "./rgba.js"
+import { tokenColor } from "../shared/rgba.js"
 import { selectionPill } from "./selection-pill.js"
 import { timeline as makeTimeline, type Timeline } from "./timeline.js"
 import { CATCH_UP, moveHead } from "./timeline-model.js"
@@ -269,11 +270,7 @@ export function compare(container: HTMLElement, options: CompareOptions): Compar
   // A container with no height of its own (a page's flow): the viewer sizes itself.
   const auto = container.clientHeight < 1
 
-  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string) => {
-    const n = doc.createElement(tag)
-    n.className = cls
-    return n
-  }
+  const el = elIn(doc)
   const root = el("div", "knobs-compare")
   root.tabIndex = 0
   root.setAttribute("role", "group")

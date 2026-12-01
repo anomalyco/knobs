@@ -15,7 +15,7 @@ import {
 } from "./compare-model.js"
 import type { CompareSource } from "./compare.js"
 import { applyLook, type UiLook } from "./look.js"
-import { parseCssColor, tokenCss } from "./rgba.js"
+import { parseCssColor, tokenCss } from "../shared/rgba.js"
 import type { Timeline } from "./timeline.js"
 import { frameTime } from "./timeline-model.js"
 

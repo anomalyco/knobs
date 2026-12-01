@@ -1,6 +1,6 @@
 import { type StoragePort, storageKey } from "../core/storage.js"
 import { isTypingTarget } from "../core/keys.js"
-import { pageHints } from "./page-hints.js"
+import { pageHints } from "../ui/page-hints.js"
 
 // The page's tools layer: one key (a backtick by default) shows and hides every panel and chip on
 // the page that listens for it, together, as dev tools come and go as one. Each store remembers

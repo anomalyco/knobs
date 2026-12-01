@@ -1,6 +1,6 @@
-import type { ChoiceKey } from "../core/adapter.js"
-import { equal, type Schema, type Values } from "../core/schema.js"
-import type { Controls } from "../core/store.js"
+import type { ChoiceKey } from "./adapter.js"
+import { equal, type Schema, type Values } from "./schema.js"
+import type { Controls } from "./store.js"
 
 export type { ChoiceKey }
 

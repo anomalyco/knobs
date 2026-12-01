@@ -1,3 +1,4 @@
+import { elIn } from "../shared/el.js"
 // tracks(container, options): an animation's tracks over a timeline. One row per track, its clip
 // spanning the track's items (a faint staircase inside shows the stagger, and a spring's settle
 // trails off past its end). Drag a clip to move its start, an edge to trim it: 1:1 with the hand,
@@ -65,11 +66,7 @@ export function tracks(container: HTMLElement, options: TracksOptions): TracksVi
   const win = doc.defaultView!
   const { controls, timeline: tl } = options
   const snapOn = options.snap ?? true
-  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string) => {
-    const n = doc.createElement(tag)
-    n.className = cls
-    return n
-  }
+  const el = elIn(doc)
   const root = el("div", "knobs-tracks")
   root.setAttribute("role", "group")
   root.setAttribute("aria-label", options.label ?? "Tracks")

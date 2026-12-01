@@ -1,3 +1,4 @@
+import { el } from "../shared/el.js"
 // walkthrough(container, { doc }): the page an agent makes to show Kit its work and ask for his
 // taste. The document is plain data (JSON an agent can write): a head, a feed of the agent's
 // updates and answers (newest first), sections (a PR or topic, its link and status), and steps,
@@ -16,7 +17,7 @@
 import { Spring, springMotion } from "../core/spring.js"
 import { FADE as FADE_SPRING, SPRINGS } from "../core/motion.js"
 import { browserStorage, storageKey, type StoragePort } from "../core/storage.js"
-import { hints } from "../panel/page-hints.js"
+import { hints } from "./page-hints.js"
 import { confirm } from "./confirm.js"
 import { icon } from "./icons.js"
 import {
@@ -85,11 +86,6 @@ import {
   prNumber,
 } from "./walkthrough-model.js"
 
-const el = <K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, cls?: string) => {
-  const n = doc.createElement(tag)
-  if (cls) n.className = cls
-  return n
-}
 const prose = <K extends keyof HTMLElementTagNameMap>(
   doc: Document,
   tag: K,

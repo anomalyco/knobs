@@ -1,4 +1,4 @@
-import rollingCss from "../panel/rolling-css.js"
+import rollingCss from "../shared/rolling-css.js"
 import {
   type Appearance,
   applyLook as markLook,
@@ -18,7 +18,7 @@ import { pickerCss } from "./picker-css.js"
 import { readoutCss } from "./readout-css.js"
 import { selectionPillCss } from "./selection-pill-css.js"
 import { tracksCss } from "./tracks-css.js"
-import { injectTokens } from "../core/root.js"
+import { injectTokens } from "../themes/root.js"
 import { aliased } from "../core/glide.js"
 
 /** @deprecated The old appearance option: use `appearance` (`auto` is `system`). */

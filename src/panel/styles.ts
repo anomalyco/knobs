@@ -1,11 +1,11 @@
-import rolling from "./rolling-css.js"
+import rolling from "../shared/rolling-css.js"
 import { GRADIENT_SAMPLES } from "../core/ramp.js"
 import { LEAD, springEasing, TRAIL } from "./motion.js"
 import { FLASH_MS } from "./flash.js"
 import { RULER, RULER_FADE, RULER_NEAR } from "./feel.js"
 import { CRUMB_GLIDE } from "./crumbs.js"
 import { HEAD_DOT } from "./head-dot.js"
-import { injectTokens } from "../core/root.js"
+import { injectTokens } from "../themes/root.js"
 import { aliased, TOKEN_TRANSITIONS } from "../core/glide.js"
 import { SPRINGS, springLinear } from "../core/motion.js"
 

@@ -1,7 +1,7 @@
 import { Spring, springMotion } from "../core/spring.js"
 import { applyLook as applyLookAttrs, lookAt } from "../core/appearance.js"
 import { SPRINGS } from "../core/motion.js"
-import { claimsHintKey, hints } from "../panel/page-hints.js"
+import { claimsHintKey, hints } from "./page-hints.js"
 import { applyLook, frameLoop, ICONS, reducedMotion, syncFrame, type UiLook } from "./look.js"
 import { overlayScrollbar } from "./scrollbar.js"
 import { selectionPill, type SelectionPill } from "./selection-pill.js"

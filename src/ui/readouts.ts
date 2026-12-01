@@ -31,7 +31,7 @@ import {
   sampleAt,
   sparkScene,
 } from "./readout-model.js"
-import { parseCssColor, type Rgba, tokenColor, withAlpha } from "./rgba.js"
+import { parseCssColor, type Rgba, tokenColor, withAlpha } from "../shared/rgba.js"
 import { virtualWindow } from "./tree-model.js"
 
 export type ReadoutFont = "value" | "mono" | "meta"

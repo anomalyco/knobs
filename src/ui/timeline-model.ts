@@ -1,3 +1,4 @@
+import { formatClockSeconds } from "../shared/time.js"
 // The timeline's pure parts: the visible window and its zoom, the ruler's adaptive ticks, frames,
 // and the playhead's pull toward markers.
 
@@ -32,13 +33,7 @@ export function timeLabel(t: number, units: TimeUnits, fps: number, step = 1): s
   if (units === "frames") return String(toFrame(t, fps))
   const sign = t < 0 ? "-" : ""
   const a = Math.abs(t)
-  if (a >= 60 || (step >= 60 && a > 0)) {
-    const s = Math.round(a)
-    const h = Math.floor(s / 3600)
-    const m = Math.floor((s % 3600) / 60)
-    const sec = String(s % 60).padStart(2, "0")
-    return `${sign}${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${sec}`
-  }
+  if (a >= 60 || (step >= 60 && a > 0)) return `${sign}${formatClockSeconds(Math.round(a))}`
   const decimals = step < 0.1 ? 2 : step < 1 ? 1 : 0
   return `${sign}${Number(a.toFixed(decimals))}s`
 }
@@ -243,11 +238,7 @@ export function currentMarker<M extends { readonly time: number }>(
 
 /** A time as a player shows it: `m:ss` (`1:05`), `h:mm:ss` past an hour. */
 export function minutes(t: number): string {
-  const s = Math.max(0, Math.floor(t + 1e-6))
-  const h = Math.floor(s / 3600)
-  const m = Math.floor((s % 3600) / 60)
-  const ss = String(s % 60).padStart(2, "0")
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`
+  return formatClockSeconds(Math.max(0, Math.floor(t + 1e-6)))
 }
 
 /** A line's segment bounds: 0, each chapter start inside the length (once each), the end. */

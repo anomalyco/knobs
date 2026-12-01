@@ -12,7 +12,7 @@ import {
 } from "./readout.js"
 import type { TokenPreset } from "./theme.js"
 import type { Appearance, ThemeMode } from "./appearance.js"
-import type { Theme } from "../themes/define.js"
+import type { Theme } from "../tokens/theme-types.js"
 import {
   equal,
   normalize,

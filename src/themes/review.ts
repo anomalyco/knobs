@@ -1,4 +1,4 @@
-import { FONT } from "../review/foundations.js"
+import { FONT } from "../tokens/review-scale.js"
 import { defineTheme } from "./define.js"
 import { voidTheme } from "./void.js"
 

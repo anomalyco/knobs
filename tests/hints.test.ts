@@ -7,7 +7,7 @@ import {
   type HintPainter,
   orderHintGroups,
   pageHints,
-} from "../src/panel/page-hints.js"
+} from "../src/ui/page-hints.js"
 
 const prefixFree = (codes: readonly string[]) =>
   codes.every((a, i) => codes.every((b, j) => i === j || !b.startsWith(a)))

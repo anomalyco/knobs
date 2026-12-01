@@ -1,3 +1,4 @@
+import { el } from "../shared/el.js"
 // A history that reads at a glance: a shared date axis (month ticks, today's line) over lanes, one
 // per channel or track, each carrying spans whose tone says their state ("v1 works", "v2 broken")
 // and marks for releases and deletions (commits and the rest appear while the pointer is on their
@@ -96,11 +97,6 @@ const typeName = (t: string) => TYPE_NAMES[t] ?? t.charAt(0).toUpperCase() + t.s
 /** How far (px) the pointer reaches for a mark it isn't quite on. */
 const REACH = 8
 
-const el = <K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, cls?: string) => {
-  const n = doc.createElement(tag)
-  if (cls) n.className = cls
-  return n
-}
 const text = <K extends keyof HTMLElementTagNameMap>(
   doc: Document,
   tag: K,

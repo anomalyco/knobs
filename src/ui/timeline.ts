@@ -1,12 +1,13 @@
+import { elIn } from "../shared/el.js"
 // timeline(container, options): a scrubber for time-based work. A ruler with adaptive ticks
 // (seconds or frames) that zooms with ⌘wheel or a pinch and pans with the wheel or a trackpad; a
 // playhead that follows the hand 1:1, pulls softly toward markers and lands on frames; markers to
 // add, drag, label and jump between; in/out loop ranges; playback on one rAF clock that moves
 // the playhead every frame and sleeps when nothing moves.
 import { Spring, springMotion } from "../core/spring.js"
-import { tokenCss } from "./rgba.js"
+import { tokenCss } from "../shared/rgba.js"
 import { SPRINGS } from "../core/motion.js"
-import { hints } from "../panel/page-hints.js"
+import { hints } from "./page-hints.js"
 import { contextMenu, type MenuEntry } from "./menu.js"
 import { applyLook, frameLoop, reducedMotion, type UiLook } from "./look.js"
 import { softClamp } from "./split-model.js"
@@ -208,11 +209,7 @@ export function timeline(container: HTMLElement, options: TimelineOptions): Time
   }
   let driver: (() => number) | null = null
 
-  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string) => {
-    const n = doc.createElement(tag)
-    n.className = cls
-    return n
-  }
+  const el = elIn(doc)
   const root = el("div", "knobs-timeline")
   root.tabIndex = 0
   root.setAttribute("role", "group")

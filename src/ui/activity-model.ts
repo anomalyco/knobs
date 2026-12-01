@@ -1,3 +1,4 @@
+import { formatClockSeconds } from "../shared/time.js"
 // The activity rail's logic apart from the DOM: groups flattened into rows, the keys that move
 // the selection, when the selection shows (only after keys), what changed between two sets of
 // events, where rows stack and where the line runs between the nodes.
@@ -270,12 +271,9 @@ export function holdScroll(
 
 /** "0:32", "4:05", "1:02:03"; text passes through as it is. */
 export function formatDuration(duration: number | string): string {
-  if (typeof duration === "string") return duration
-  const s = Math.max(0, Math.round(duration))
-  const h = Math.floor(s / 3600)
-  const m = Math.floor((s % 3600) / 60)
-  const sec = String(s % 60).padStart(2, "0")
-  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`
+  return typeof duration === "string"
+    ? duration
+    : formatClockSeconds(Math.max(0, Math.round(duration)))
 }
 
 /** A group's title when it has none of its own: "1 update", "3 updates". */

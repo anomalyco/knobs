@@ -180,7 +180,7 @@ export function VariantSwitcher<S extends Schema>(props: {
     if (!c.enabled) return
     let disposed = false
     let detach: (() => void) | undefined
-    void import("../panel/switcher.js").then((mod) => {
+    void import("../core/switcher.js").then((mod) => {
       if (!disposed && c.enabled) {
         detach = mod.attachVariantSwitcher(wrapper, c, { field, label })
       }
