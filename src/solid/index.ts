@@ -33,6 +33,9 @@ export function useControls<S extends Schema>(controls: Controls<S>): Accessor<V
   return values
 }
 
+/** Alias for `useControls`: reactive Solid accessor for all control values. */
+export const useValues = useControls
+
 /**
  * One key's value as an accessor that changes only when that key does, so a component reading
  * it re-runs for its own row and no other.
@@ -177,7 +180,7 @@ export function VariantSwitcher<S extends Schema>(props: {
     if (!c.enabled) return
     let disposed = false
     let detach: (() => void) | undefined
-    void import("../panel/switcher.js").then((mod) => {
+    void import("../core/switcher.js").then((mod) => {
       if (!disposed && c.enabled) {
         detach = mod.attachVariantSwitcher(wrapper, c, { field, label })
       }

@@ -18,7 +18,8 @@ for (const development of [false, true]) {
   })
   if (!result.success) throw new AggregateError(result.logs, "Core build failed")
 }
-for (const [name, entry] of [
+
+const subpaths: ReadonlyArray<readonly [name: string, entry: string]> = [
   ["react", "src/react/index.ts"],
   ["solid", "src/solid/index.ts"],
   ["panel", "src/panel/index.ts"],
@@ -29,13 +30,26 @@ for (const [name, entry] of [
   ["review", "src/review/index.ts"],
   ["review-react", "src/review/react.tsx"],
   ["review-solid", "src/review/solid.ts"],
-]) {
+]
+const entryDir = await mkdtemp(join(tmpdir(), "knobs-entries-"))
+try {
+  const stubs = await Promise.all(
+    subpaths.map(async ([name, entry]) => {
+      const stub = join(entryDir, `${name}.ts`)
+      const abs = new URL(`../${entry}`, import.meta.url).pathname
+      await Bun.write(stub, `export * from ${JSON.stringify(abs)}\n`)
+      return stub
+    }),
+  )
   const result = await Bun.build({
-    entrypoints: [entry],
+    entrypoints: stubs,
     outdir: "dist",
-    naming: `${name}.js`,
+    naming: { entry: "[name].js", chunk: "chunk-[hash].js" },
     target: "browser",
     format: "esm",
+    splitting: true,
+    modulePreload: false,
+    minify: { syntax: true, whitespace: false, identifiers: false },
     jsx: { development: false },
     external: [
       "react",
@@ -45,26 +59,71 @@ for (const [name, entry] of [
       "solid-js/web",
       "@pierre/diffs",
     ],
-    banner: name.endsWith("react") ? '"use client";' : undefined,
   })
-  if (!result.success) throw new AggregateError(result.logs, `${name} build failed`)
+  if (!result.success) throw new AggregateError(result.logs, "Subpath build failed")
+  for (const [name] of subpaths) {
+    if (!name.endsWith("react")) continue
+    const path = `dist/${name}.js`
+    const code = await Bun.file(path).text()
+    if (!code.startsWith('"use client"')) await Bun.write(path, `"use client";\n${code}`)
+  }
+} finally {
+  await rm(entryDir, { recursive: true, force: true })
 }
+
+/** Concatenates `entryFile` and every static relative chunk (`./*.js`) it transitively imports. */
+async function staticClosure(entryFile: string): Promise<string> {
+  const seen = new Set<string>()
+  const queue = [entryFile]
+  const parts: string[] = []
+  while (queue.length > 0) {
+    const file = queue.shift()!
+    if (seen.has(file)) continue
+    seen.add(file)
+    const text = await Bun.file(file).text()
+    parts.push(text)
+    for (const m of text.matchAll(/(?:from|import)\s*["'](\.\/[^"']+\.js)["']/g)) {
+      queue.push(join("dist", m[1]!))
+    }
+  }
+  return parts.join("\n")
+}
+
 const production = await Bun.file("dist/index.js").text()
 if (/import\(["']|knobs-panel|createPanel|ResizeObserver/.test(production))
   throw new Error("Panel leaked into production core.")
 // The pieces (split, tree, readouts, overlays) stand alone: no panel or GPU renderer inside.
-const ui = await Bun.file("dist/ui.js").text()
-if (/createPanel|mountPanel|KnobsGpuRenderer|knobs-panel\{/.test(ui))
-  throw new Error("The panel leaked into knobs/ui.")
-// The diff's renderer (and Shiki under it) is an optional peer, reached only when a diff is drawn.
-if (!/import\(["']@pierre\/diffs["']\)/.test(ui))
-  throw new Error("@pierre/diffs must stay a lazy import in knobs/ui.")
+for (const entry of ["dist/ui.js", "dist/ui-react.js", "dist/ui-solid.js"]) {
+  const ui = await staticClosure(entry)
+  if (/createPanel|mountPanel|KnobsGpuRenderer|knobs-panel\{/.test(ui))
+    throw new Error(`The panel leaked into ${entry}.`)
+  // The diff's renderer (and Shiki under it) is an optional peer, reached only when a diff is drawn.
+  if (!/import\(["']@pierre\/diffs["']\)/.test(ui))
+    throw new Error(`@pierre/diffs must stay a lazy import in ${entry}.`)
+}
 // knobs/review: the same pieces, no panel, the diff's renderer still lazy.
-const review = await Bun.file("dist/review.js").text()
-if (/createPanel|mountPanel|KnobsGpuRenderer|knobs-panel\{/.test(review))
-  throw new Error("The panel leaked into knobs/review.")
-if (!/import\(["']@pierre\/diffs["']\)/.test(review))
-  throw new Error("@pierre/diffs must stay a lazy import in knobs/review.")
+for (const entry of ["dist/review.js", "dist/review-react.js", "dist/review-solid.js"]) {
+  const review = await staticClosure(entry)
+  if (/createPanel|mountPanel|KnobsGpuRenderer|knobs-panel\{/.test(review))
+    throw new Error(`The panel leaked into ${entry}.`)
+  if (!/import\(["']@pierre\/diffs["']\)/.test(review))
+    throw new Error(`@pierre/diffs must stay a lazy import in ${entry}.`)
+}
+const [distUi, distReview] = await Promise.all([
+  import(new URL("../dist/ui.js", import.meta.url).href),
+  import(new URL("../dist/review.js", import.meta.url).href),
+])
+if (distUi.restyle !== distReview.restyle || distUi.walkthrough !== distReview.walkthrough)
+  throw new Error("knobs/ui and knobs/review must share module singletons.")
+for (const wrapper of [
+  "dist/ui-react.js",
+  "dist/ui-solid.js",
+  "dist/review-react.js",
+  "dist/review-solid.js",
+]) {
+  const size = (await Bun.file(wrapper).bytes()).byteLength
+  if (size > 20_000) throw new Error(`${wrapper} duplicated UI/review code (${size} bytes).`)
+}
 for (const dir of ["dist", "dist/dev"])
   for (const file of new Bun.Glob("*.js").scanSync(dir))
     if (/modulepreload|__preload/.test(await Bun.file(`${dir}/${file}`).text()))

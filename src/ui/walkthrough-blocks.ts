@@ -1,3 +1,4 @@
+import { el } from "../shared/el.js"
 // The walkthrough's data blocks, light enough to draw at once: a history (dated events on a spine,
 // where each came from), a merge stack (PRs as a branch graph off the trunk), a table (a real
 // <table>, its head stuck while it scrolls, or its rows as blocks where the step is too narrow),
@@ -48,11 +49,6 @@ export interface Block {
   context?(): { kind: string }
 }
 
-const el = <K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, cls?: string) => {
-  const n = doc.createElement(tag)
-  if (cls) n.className = cls
-  return n
-}
 const text = <K extends keyof HTMLElementTagNameMap>(
   doc: Document,
   tag: K,

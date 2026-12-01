@@ -7,7 +7,7 @@ import {
   pickScheme,
   type Rgba,
   withAlpha,
-} from "../../ui/rgba.js"
+} from "../../shared/rgba.js"
 import { themeOf } from "../../core/appearance.js"
 import { knobs } from "../../themes/knobs.js"
 import type { GpuColors, Theme } from "../../themes/define.js"

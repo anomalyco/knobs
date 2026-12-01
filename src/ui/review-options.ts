@@ -1,3 +1,4 @@
+import { el } from "../shared/el.js"
 // What a decision and a taste test share: options as columns that fill whole rows with hairlines
 // between, each a kicker ("Option 1 · Recommended"), a title, a sentence, media and facts; and
 // facts themselves, terms beside their values.
@@ -7,12 +8,6 @@ import {
   type WalkFact,
   type WalkFactGroup,
 } from "./walkthrough-model.js"
-
-const el = <K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, cls?: string) => {
-  const n = doc.createElement(tag)
-  if (cls) n.className = cls
-  return n
-}
 
 /** Facts as a `<dl>` per group under its heading: terms in a gutter, values beside them. */
 export function renderFacts(doc: Document, groups: readonly WalkFactGroup[]): HTMLElement {

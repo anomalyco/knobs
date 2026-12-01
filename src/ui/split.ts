@@ -10,7 +10,7 @@ import {
   syncFrame,
   type UiLook,
 } from "./look.js"
-import { hints } from "../panel/page-hints.js"
+import { hints } from "./page-hints.js"
 import { tooltip } from "./tooltip.js"
 import {
   chevronFlip,

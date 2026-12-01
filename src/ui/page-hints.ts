@@ -5,7 +5,7 @@
 // The registry lives on the document, so copies of this module in separate bundles (knobs/panel,
 // knobs/ui) share it.
 import { isTypingTarget } from "../core/keys.js"
-import { assignHintCodes, type HintSpot, resolveHintCodes } from "./hints.js"
+import { assignHintCodes, type HintSpot, resolveHintCodes } from "./hint-codes.js"
 
 /** Code letters, home row first: groups take the first letters, their targets the second. */
 export const HINT_LETTERS = "asdfghjkleruiowtyqpcvnmxzb"

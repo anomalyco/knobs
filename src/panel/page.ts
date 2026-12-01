@@ -3,7 +3,40 @@ import { MOTION } from "../core/motion.js"
 import { arrowOf } from "./prefs.js"
 import type { StoragePort } from "../core/storage.js"
 import type { FoldSummaryInfo, MountPanelOptions, SectionFolded } from "../core/store.js"
-import type { Panel } from "./panel.js"
+import type { PresetStrip } from "./presets.js"
+
+export interface Panel {
+  element: HTMLElement
+  presetStrip: PresetStrip
+  focus(): void
+  /** Collapses the panel into its chip (or fades it out), then disposes it. */
+  dismiss(): void
+  /** Reverses a collapse still in flight; false once there's none to reverse. */
+  reopen(): boolean
+  /** Asks `rowAccessory` again for every row, e.g. after a pin changed elsewhere. */
+  updateAccessories(): void
+  /** Folds (`true`) or opens a foldable group's card; toggles without `folded`. */
+  fold(group: string, folded?: boolean): void
+  /**
+   * Opens the folded group and sub-heading a field sits in, pinned groups too, and shows its tab,
+   * so its row shows (search still decides on its own). What's remembered stays as the user left it.
+   */
+  unfold(key: string): void
+  /** Shows tab `id` (when given) and returns the tab shown, if the panel has tabs. */
+  tab(id?: string): string | undefined
+  /**
+   * Searches for `query` (when given) with exactly `chips` on (when given), as typing and clicking
+   * would, and returns what the search holds now; undefined without `search`.
+   */
+  search(query?: string, chips?: readonly string[]): PanelSearch | undefined
+  dispose(): void
+}
+
+/** A panel's search: the query as typed and the chips that are on. */
+export interface PanelSearch {
+  readonly query: string
+  readonly chips: readonly string[]
+}
 import { isRevealingIn, resize, reveal } from "./reveal.js"
 import { createChoice } from "./choice.js"
 

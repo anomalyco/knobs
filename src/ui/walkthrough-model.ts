@@ -1,3 +1,4 @@
+import { formatClockSeconds, formatTenthsClock } from "../shared/time.js"
 // The walkthrough's logic apart from the DOM: the document an agent writes (plain JSON), filled in
 // to one shape, with its feed of updates and answers newest first; Kit's feedback on it (notes
 // with what he was looking at, picks in taste tests), kept, counted and handed back to the agent
@@ -1031,11 +1032,7 @@ export function chapterAt(chapters: readonly WalkChapter[], time: number): numbe
 
 /** Seconds as a clock: `1:05`, `1:02:05` past the hour. */
 export function clock(seconds: number): string {
-  const t = Math.max(0, Math.floor(seconds))
-  const h = Math.floor(t / 3600)
-  const m = Math.floor((t % 3600) / 60)
-  const s = String(t % 60).padStart(2, "0")
-  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`
+  return formatClockSeconds(Math.max(0, Math.floor(seconds)))
 }
 
 /** A step named by its key, id or number ("1.2"), a leading `#` allowed; undefined if there's none. */
@@ -1606,12 +1603,7 @@ export function recentContext(
 }
 
 /** Seconds as `m:ss.s`. */
-export function formatTime(seconds: number): string {
-  const t = Math.max(0, Math.round(seconds * 10) / 10)
-  const m = Math.floor(t / 60)
-  const s = (t - m * 60).toFixed(1).padStart(4, "0")
-  return `${m}:${s}`
-}
+export const formatTime = formatTenthsClock
 
 /**
  * A stroke as an SVG path in 0–1 coordinates of a `w`×`h` box (three decimals), dropping points

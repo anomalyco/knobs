@@ -1,6 +1,6 @@
 import { springCss } from "../core/spring.js"
 import { FADE, SPRINGS } from "../core/motion.js"
-import { foundationCss } from "../review/foundations.js"
+import { foundationCss } from "../tokens/review-scale.js"
 
 // kit-motion: nothing moves on load; state changes ease on springs given as a duration with no
 // bounce: picks and note rows on the snappy .25 s, the progress bar on the calm .4 s, a

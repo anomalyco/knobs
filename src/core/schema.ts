@@ -392,7 +392,7 @@ export interface MeterField extends ReadoutMeta {
   /** From this value on, the critical colour (`--k-critical`). */
   readonly critical?: number
 }
-/** A compact table of 2–4 columns: rows of cells, or a key-value record. */
+/** A compact table of 1–6 columns: rows of cells, or a key-value record. */
 export interface TableField extends ReadoutMeta {
   readonly kind: "table"
   /** Column headings; the first sits under the row's label. */
@@ -691,13 +691,13 @@ export function color(value: string | Oklch, meta?: FieldMeta): ColorField {
 }
 type Axis = number | Point
 const axes = (v: Axis): Point => (typeof v === "number" ? { x: v, y: v } : v)
-/** A 2D pad: `point({ x: 0, y: 0 }, { min: -1, max: 1 })`; bounds and step take a number or `{ x, y }`. */
+/** A 2D pad (0–1 by default): `point({ x: 0.5, y: 0.5 })`, `point({ x: 0, y: 0 }, { min: -1, max: 1 })`. */
 export function point(
   value: Point,
-  options: FieldMeta & { min: Axis; max: Axis; step?: Axis },
+  options: FieldMeta & { min?: Axis; max?: Axis; step?: Axis } = {},
 ): PointField {
-  const min = axes(options.min)
-  const max = axes(options.max)
+  const min = axes(options.min ?? 0)
+  const max = axes(options.max ?? 1)
   const step = options.step === undefined ? undefined : axes(options.step)
   const field = {
     kind: "point" as const,
@@ -786,16 +786,22 @@ export function vec2(value: Point, options: VecOptions): VecField<2> {
 export function vec3(value: Vec3, options: VecOptions): VecField<3> {
   return vec(3, value, options)
 }
-/** A low–high pair on one slider: `range([0.2, 0.8], { min: 0, max: 1 })`. */
-export function range(value: readonly [number, number], options: FieldMeta & NumberOptions) {
-  const step = bounds(options, "A range")
+/** A low–high pair on one slider (0–1 by default): `range([0.2, 0.8])`, `range([10, 40], { min: 0, max: 100 })`. */
+export function range(
+  value: readonly [number, number],
+  options: FieldMeta & Partial<NumberOptions> = {},
+): RangeField {
+  const min = options.min ?? 0
+  const max = options.max ?? 1
+  const full: NumberOptions = { ...options, min, max }
+  const step = bounds(full, "A range")
   const field: RangeField = {
     kind: "range",
     value,
-    min: options.min,
-    max: options.max,
+    min,
+    max,
     step,
-    ...numberMeta(options),
+    ...numberMeta(full),
   }
   return withMeta(
     { ...field, value: normalizeField(field, value) as readonly [number, number] },
@@ -871,11 +877,13 @@ const normalizeText = (field: TextField, input: string) =>
 export function gradient(
   stops: readonly {
     readonly at: number
-    readonly color: string | { l: number; c: number; h: number }
+    readonly color: string | Oklch
   }[],
   options: FieldMeta & {
     readonly space?: GradientSpace
-    readonly presets?: Readonly<Record<string, readonly { at: number; color: string }[]>>
+    readonly presets?: Readonly<
+      Record<string, readonly { readonly at: number; readonly color: string | Oklch }[]>
+    >
   } = {},
 ): GradientField {
   const value = normalizeStops(stops)

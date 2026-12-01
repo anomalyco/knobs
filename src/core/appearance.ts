@@ -1,4 +1,4 @@
-import type { Theme } from "../themes/define.js"
+import type { Theme } from "../tokens/theme-types.js"
 import { presetCss, type TokenPreset } from "./theme.js"
 
 /**

@@ -3,7 +3,7 @@
 // overlay paints the same ops, so both renderers draw the same picture.
 import { Spring } from "../core/spring.js"
 import type { Ring } from "../core/readout.js"
-import { mixRgba, type Rgba, withAlpha } from "./rgba.js"
+import { mixRgba, type Rgba, withAlpha } from "../shared/rgba.js"
 
 export type PlotOp =
   | {

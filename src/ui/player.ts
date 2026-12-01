@@ -1,3 +1,4 @@
+import { elIn } from "../shared/el.js"
 // player(container, options): a plain video in the same look as a compare: the picture, then a
 // row under it: a minimal play/pause button and one thin progress line (a timeline's "line"
 // variant) with a segment per chapter. The button, a click on the picture or Space (focused) plays
@@ -70,11 +71,7 @@ export interface Player {
 
 export function player(container: HTMLElement, options: PlayerOptions): Player {
   const doc = container.ownerDocument
-  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string) => {
-    const n = doc.createElement(tag)
-    n.className = cls
-    return n
-  }
+  const el = elIn(doc)
   const look: UiLook = {
     ...(options.preset ? { preset: options.preset } : {}),
     ...(options.theme ? { theme: options.theme } : {}),

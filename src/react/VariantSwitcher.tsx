@@ -4,7 +4,7 @@ import type { ChoiceKey } from "../core/adapter.js"
 import type { Schema } from "../core/schema.js"
 import type { Controls } from "../core/store.js"
 import type { Variant } from "../core/variants.js"
-import { attachVariantSwitcher, getSwitcherOptions } from "../panel/switcher.js"
+import { attachVariantSwitcher, getSwitcherOptions } from "../core/switcher.js"
 import { useControls } from "./useControls.js"
 
 const empty: readonly Variant<never>[] = Object.freeze([])
