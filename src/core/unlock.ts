@@ -1,5 +1,5 @@
 import { isTypingTarget } from "./keys.js"
-import type { PanelModule } from "./store.js"
+import type { PanelModule } from "./store-types.js"
 
 /** The Konami code: ↑ ↑ ↓ ↓ ← → ← → B A, as key names for `unlock({ sequence })`. */
 export const KONAMI: readonly string[] = Object.freeze([
