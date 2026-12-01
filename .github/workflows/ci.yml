@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The browser suite runs only on request: the repo is private, where macOS minutes bill 10×.
+  # Manual dispatch: runs the Playwright suite on macOS against system font metrics.
   workflow_dispatch:
 jobs:
   check:

@@ -331,7 +331,3 @@ export async function createCompareGpu(
     },
   }
 }
-
-/** The shared device once made (null before it is, or without WebGPU): for checks. */
-export const sharedDevice = async (): Promise<unknown> =>
-  shared ? ((await shared)?.device ?? null) : null

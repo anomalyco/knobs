@@ -29,8 +29,6 @@ interface Box {
   readonly end: number
 }
 
-const CONTAINERS = new Set(["moov", "trak", "mdia", "minf", "stbl", "edts"])
-
 function boxes(v: DataView, start: number, end: number): Box[] {
   const out: Box[] = []
   let at = start

@@ -156,7 +156,7 @@ describe("generated CSS", () => {
     expect(css).not.toMatch(/in srgb/)
   })
 
-  it("documents every public token in the README table", () => {
+  it("documents every public token in docs/tokens.md", () => {
     const table = tokensTable(knobs)
     const [reference] = table.split("### Renamed")
     for (const t of defs) {
@@ -166,9 +166,9 @@ describe("generated CSS", () => {
     expect(table).toContain("| `--k-text` | `--k-fg` |")
   })
 
-  it("keeps the README's table generated (bun run scripts/tokens-table.ts)", () => {
-    const readme = readFileSync(resolve(import.meta.dirname, "../README.md"), "utf8")
-    const block = readme.match(/<!-- tokens:start -->\n([\s\S]*?)<!-- tokens:end -->/)?.[1]
+  it("keeps docs/tokens.md generated (bun run scripts/tokens-table.ts)", () => {
+    const doc = readFileSync(resolve(import.meta.dirname, "../docs/tokens.md"), "utf8")
+    const block = doc.match(/<!-- tokens:start -->\n([\s\S]*?)<!-- tokens:end -->/)?.[1]
     expect(block?.trim()).toBe(tokensTable(knobs).trim())
   })
 })

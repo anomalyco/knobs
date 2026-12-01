@@ -73,4 +73,3 @@ export function createOptionKeys(doc: Document, root: HTMLElement, wake: () => v
     },
   }
 }
-export type OptionKeys = ReturnType<typeof createOptionKeys>
