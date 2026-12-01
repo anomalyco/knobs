@@ -640,10 +640,7 @@ export interface Controls<S extends Schema = Schema> {
   get(): Values<S>
   getServerSnapshot(): Values<S>
   /** Apply a change. `coalesce` folds it into the previous history entry (used while dragging). */
-  set(
-    patch: Partial<Values<S>>,
-    options?: { coalesce?: boolean; source?: ChangeSource; key?: string; group?: string },
-  ): void
+  set(patch: Partial<Values<S>>, options?: Partial<Omit<ChangeMeta, "base">>): void
   /**
    * Apply external state (props, a server, a peer) without recording undo history or emitting a
    * local change. A key that is held (in hand, or changed here within `echo` ms) keeps its value;
@@ -707,6 +704,8 @@ export interface Controls<S extends Schema = Schema> {
   mutate(keys?: readonly (keyof S & string)[]): void
   /** Keeps fields out of Random and Mutate (or lets them back in). Saved with the values. */
   lock(keys: (keyof S & string) | readonly (keyof S & string)[], locked?: boolean): void
+  /** Lets locked fields back into Random and Mutate (shorthand for `lock(keys, false)`). */
+  unlock(keys: (keyof S & string) | readonly (keyof S & string)[]): void
   isLocked(key: keyof S & string): boolean
   /**
    * The combination that presses an action row now, or a toolbar's button (`item`, its id or
@@ -744,7 +743,9 @@ export interface Controls<S extends Schema = Schema> {
    * releasing restores the current ones. Nothing is recorded or stored; `onChange` reports
    * `source: "compare"` both ways.
    */
-  compare(hold: boolean): void
+  compare(hold?: boolean): void
+  /** Ends an active before/after preview (shorthand for `compare(false)`). */
+  endCompare(): void
   readonly comparing: boolean
   /**
    * Applies a preset and makes it the active one (`"default"` clears it); one undo step, or
@@ -1431,13 +1432,7 @@ export function defineControls<const S extends Schema>(
     }
     for (const k of Object.keys(diff)) pending.delete(k)
   }
-  type WriteOptions = {
-    coalesce?: boolean
-    source?: ChangeSource
-    key?: string
-    group?: string
-    base?: boolean
-  }
+  type WriteOptions = Partial<ChangeMeta>
   function set(patch: Partial<Values<S>>, setOpts?: WriteOptions) {
     const source = setOpts?.source
     if (options.constrain && (source === "randomize" || source === "mutate")) {
@@ -2112,6 +2107,9 @@ export function defineControls<const S extends Schema>(
       persist()
       notify()
     },
+    unlock(keys) {
+      controls.lock(keys, false)
+    },
     isLocked(key) {
       if (!enabled()) return false
       load()
@@ -2166,7 +2164,7 @@ export function defineControls<const S extends Schema>(
       if (changed) notify()
     },
     isMixed: (key) => mixed.has(key),
-    compare(hold) {
+    compare(hold = true) {
       if (!enabled()) return
       if (!hold) return release()
       const before = past.at(-1)?.values
@@ -2175,6 +2173,9 @@ export function defineControls<const S extends Schema>(
       comparing = before
       options.onChange?.(changes(now, before), before, { source: "compare" })
       notify()
+    },
+    endCompare() {
+      release()
     },
     preset(id, presetOptions) {
       const scope = presetOptions?.scope ?? ""

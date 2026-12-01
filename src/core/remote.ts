@@ -44,24 +44,14 @@ import {
   type Value,
 } from "./schema.js"
 import type { SpringValue } from "./spring.js"
-import type { StoragePort } from "./storage.js"
 import {
   defineControls,
   type ChangeMeta,
-  type GestureEvent,
   type ControlAction,
-  type GroupPreset,
   type Controls,
-  type DensityMode,
-  type GroupPresetDisplay,
-  type HostHistory,
-  type PanelKeys,
-  type PersistMode,
-  type PanelModule,
-  type RendererMode,
-  type SectionFolded,
+  type ControlsOptions,
+  type GroupPreset,
   type SyncOptions,
-  type ThemeMode,
 } from "./store.js"
 
 /** A choice option with its own label: `{ id: "md", label: "Medium" }` (`value` works for `id`). */
@@ -202,14 +192,18 @@ export interface ValueDescriptor extends DescriptorMeta {
   readonly presets?: Readonly<Record<string, readonly GradientStop[] | readonly CurvePoint[]>>
 }
 
-export interface RemoteControlsOptions {
-  readonly enabled?: boolean | (() => boolean)
-  /** Ships the panel as product UI, live in production: `() => import("knobs/panel")` (see `ControlsOptions.ship`). */
-  readonly ship?: () => Promise<PanelModule>
-  /** The key that shows and hides its panels with the page's others (see `ControlsOptions.toggleKey`). */
-  readonly toggleKey?: string | false
-  /** How long (ms) a key changed here outranks incoming values for it; 600 by default. */
-  readonly echo?: number
+export interface RemoteControlsOptions
+  extends Omit<
+    ControlsOptions<Schema>,
+    | "presets"
+    | "scopedPresets"
+    | "groupPresets"
+    | "actions"
+    | "tunable"
+    | "onChange"
+    | "onReset"
+    | "onAction"
+  > {
   /**
    * `onSet` sends `null` when a key returns to its default (and a key's reset is an `onSet` of
    * `null` too), as the socket protocol expects. `false` sends the value itself, and resets reach
@@ -220,43 +214,11 @@ export interface RemoteControlsOptions {
   readonly presets?: Readonly<Record<string, State>>
   /** Presets that belong to one tab or group (see `ControlsOptions.scopedPresets`). */
   readonly scopedPresets?: Readonly<Record<string, Readonly<Record<string, State>>>>
-  /** Groups pinned above the tab strip, outside the presets (see `ControlsOptions.pinned`). */
-  readonly pinned?: readonly string[]
-  /** Groups presets leave alone, in place (see `ControlsOptions.inPresets`). */
-  readonly inPresets?: Readonly<Record<string, boolean>>
   /** Numbered presets per group, e.g. the phone's preset sets (see `ControlsOptions.groupPresets`). */
   readonly groupPresets?: Readonly<Record<string, readonly GroupPreset[]>>
-  /** Display labels by group id, section id and preset id (see `ControlsOptions.groupLabels`). */
-  readonly groupLabels?: Readonly<Record<string, string>>
-  readonly sectionLabels?: Readonly<Record<string, string>>
-  readonly presetLabels?: Readonly<Record<string, string>>
-  /** Shorthand for `presetLabels.default`, e.g. "Native". */
-  readonly defaultLabel?: string | Readonly<Record<string, string>>
-  /** How a page card shows its group presets (see `ControlsOptions.groupPresetDisplay`). */
-  readonly groupPresetDisplay?: GroupPresetDisplay
-  /** One muted line under a group's card title or a section's heading on a page, by id. */
-  readonly groupDescriptions?: Readonly<Record<string, string>>
-  readonly sectionDescriptions?: Readonly<Record<string, string>>
-  /** How groups and a page's sections start, folded or open (see `ControlsOptions.groupFolded`). */
-  readonly groupFolded?: Readonly<Record<string, boolean>>
-  readonly sectionFolded?: SectionFolded
   readonly actions?: readonly ControlAction<State>[]
-  readonly storage?: StoragePort | null
-  /** What `storage` keeps (see `ControlsOptions.persist`). */
-  readonly persist?: PersistMode
-  /** What Random and Mutate draw from (see `ControlsOptions.random`). */
-  readonly random?: () => number
   /** Whether Random and Mutate may change a key (see `ControlsOptions.tunable`). */
   readonly tunable?: (key: string, values: State) => boolean
-  /** An undo stack the host owns (see `HostHistory`). */
-  readonly history?: HostHistory
-  readonly theme?: ThemeMode
-  readonly density?: DensityMode
-  readonly renderer?: RendererMode
-  /** Default key bindings for its panels (see `MountPanelOptions.keys`). */
-  readonly keys?: PanelKeys
-  /** `false`: its panels show no modified marks or resets (see `MountPanelOptions.marks`). */
-  readonly marks?: boolean
   readonly onSet?: (key: string, value: Value | null, meta: ChangeMeta) => void
   /**
    * A change of several keys at once (a preset, Random, Mutate, resetting a selection, undoing or
@@ -269,17 +231,10 @@ export interface RemoteControlsOptions {
     changes: Array<{ key: string; value: Value | null }>,
     meta: ChangeMeta,
   ) => void
-  /** A key went into the hand or out of it: a drag, an inline edit, a burst of arrow keys. */
-  readonly onGesture?: (event: GestureEvent) => void
   /** A key, a group, or (`{}`) everything was reset. */
   readonly onReset?: (target: { key?: string; group?: string }) => void
   /** An action row was pressed. */
   readonly onAction?: (key: string) => void
-  /**
-   * A group preset was chosen. When given, the peer applies its own preset (and sends back its
-   * state) instead of receiving `onSet` for each key.
-   */
-  readonly onPreset?: (target: { group: string; index: number; name: string }) => void
 }
 
 export interface RemoteControls extends Controls<Schema> {
@@ -729,64 +684,46 @@ export function createRemoteControls(
   descriptors: readonly ControlDescriptor[],
   options: RemoteControlsOptions = {},
 ): RemoteControls {
+  const {
+    nullDefaults: givenNullDefaults,
+    values: initialValues,
+    onSet,
+    onSetBatch,
+    onReset: givenOnReset,
+    onAction: givenOnAction,
+    ...storeOptions
+  } = options
   let frozenDescriptors = Object.freeze([...descriptors])
   let given = descriptors
-  const nullDefaults = options.nullDefaults !== false
+  const nullDefaults = givenNullDefaults !== false
   type Change = { key: string; value: Value | null }
   const send = (changes: Change[], meta: ChangeMeta) => {
     if (changes.length === 0) return
-    if (options.onSetBatch && (changes.length > 1 || !options.onSet))
-      return options.onSetBatch(changes, meta)
-    for (const { key, value } of changes) options.onSet?.(key, value, meta)
+    if (onSetBatch && (changes.length > 1 || !onSet)) return onSetBatch(changes, meta)
+    for (const { key, value } of changes) onSet?.(key, value, meta)
   }
   // A host with no `onReset` hears every reset to the defaults as the values it changed (onChange).
-  const hostResets = options.onReset !== undefined
+  const hostResets = givenOnReset !== undefined
   const onReset = (target: { key?: string; group?: string }) => {
     if (hostResets && target.key && nullDefaults)
       send([{ key: target.key, value: null }], { source: "reset", key: target.key })
-    options.onReset?.(target)
+    givenOnReset?.(target)
   }
   // Resetting several keys: with `onSetBatch`, their nulls go in one batch after an `onReset` each.
   const resetKeys: ResetKeys = (keys) => {
     if (!hostResets) return
-    if (!options.onSetBatch || !nullDefaults) return keys.forEach((key) => onReset({ key }))
-    for (const key of keys) options.onReset?.({ key })
+    if (!onSetBatch || !nullDefaults) return keys.forEach((key) => onReset({ key }))
+    for (const key of keys) givenOnReset?.({ key })
     send(
       keys.map((key) => ({ key, value: null })),
       { source: "reset" },
     )
   }
   const controls = defineControls(id, fromDescriptors(frozenDescriptors), {
-    enabled: options.enabled ?? true,
-    ship: options.ship,
-    toggleKey: options.toggleKey,
-    echo: options.echo ?? ECHO_MS,
-    storage: options.storage ?? null,
-    persist: options.persist,
-    random: options.random,
-    tunable: options.tunable,
-    history: options.history,
-    presets: options.presets,
-    scopedPresets: options.scopedPresets,
-    pinned: options.pinned,
-    inPresets: options.inPresets,
-    groupPresets: options.groupPresets,
-    onPreset: options.onPreset,
-    actions: options.actions,
-    theme: options.theme,
-    density: options.density,
-    renderer: options.renderer,
-    keys: options.keys,
-    marks: options.marks,
-    groupLabels: options.groupLabels,
-    sectionLabels: options.sectionLabels,
-    presetLabels: options.presetLabels,
-    defaultLabel: options.defaultLabel,
-    groupPresetDisplay: options.groupPresetDisplay,
-    groupDescriptions: options.groupDescriptions,
-    sectionDescriptions: options.sectionDescriptions,
-    groupFolded: options.groupFolded,
-    sectionFolded: options.sectionFolded,
+    ...storeOptions,
+    enabled: storeOptions.enabled ?? true,
+    echo: storeOptions.echo ?? ECHO_MS,
+    storage: storeOptions.storage ?? null,
     onChange(patch, _values, meta) {
       if (meta.source === "remote") return
       // A reset to the defaults reaches the peer through onReset, when it has one; one back to an
@@ -795,7 +732,7 @@ export function createRemoteControls(
       const peerPreset =
         meta.source === "preset" ||
         (meta.base && meta.group !== undefined && controls.activeGroupPreset(meta.group) >= 0)
-      if (peerPreset && meta.group !== undefined && options.onPreset) return
+      if (peerPreset && meta.group !== undefined && storeOptions.onPreset) return
       const changes: Change[] = []
       for (const [key, val] of Object.entries(patch)) {
         if (val === undefined) continue
@@ -804,12 +741,11 @@ export function createRemoteControls(
       send(changes, meta)
     },
     onReset,
-    onGesture: options.onGesture,
     ...{ [RESET_KEYS]: resetKeys },
-    onAction: (key) => options.onAction?.(key),
+    onAction: (key) => givenOnAction?.(key),
   })
-  if (options.values) {
-    controls.sync(options.values, { replace: true })
+  if (initialValues) {
+    controls.sync(initialValues, { replace: true })
   }
   const reshape = (controls as unknown as { [RESHAPE]: Reshape })[RESHAPE]
   return extend(controls, {
