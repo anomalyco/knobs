@@ -36,15 +36,35 @@ export class LabelAtlas {
     this.ctx = c.getContext("2d")!
   }
 
+  private ensureSize() {
+    if (this.canvas.width !== ATLAS_SIZE || this.canvas.height !== ATLAS_SIZE) {
+      this.canvas.width = ATLAS_SIZE
+      this.canvas.height = ATLAS_SIZE
+    }
+  }
+
   private attach() {
+    this.ensureSize()
     if (!this.canvas.isConnected) this.doc.body.append(this.canvas)
   }
 
   detach() {
     this.canvas.remove()
+    this.lx = 0
+    this.ly = 0
+    this.rowH = 0
+    this.map.clear()
+    this.widths.clear()
+    this.dirty = false
+    this.dirtyY0 = ATLAS_SIZE
+    this.dirtyY1 = 0
+    this.currentScale = 0
+    this.canvas.width = 0
+    this.canvas.height = 0
   }
 
   clear() {
+    this.ensureSize()
     this.lx = 0
     this.ly = 0
     this.rowH = 0

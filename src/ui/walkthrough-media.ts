@@ -692,6 +692,7 @@ export function mediaSlot(container: HTMLElement, given: MediaSlotOptions): Medi
   const look: UiLook = {
     ...(options.preset ? { preset: options.preset } : {}),
     ...(options.theme ? { theme: options.theme } : {}),
+    ...(options.appearance ? { appearance: options.appearance } : {}),
   }
   const m = fillMedia(options.media)
   const root = div(doc, "knobs-wt-slot")

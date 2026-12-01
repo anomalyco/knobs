@@ -103,6 +103,7 @@ const prose = <K extends keyof HTMLElementTagNameMap>(
 const lookOf = (o: UiLook): UiLook => ({
   ...(o.preset ? { preset: o.preset } : {}),
   ...(o.theme ? { theme: o.theme } : {}),
+  ...(o.appearance ? { appearance: o.appearance } : {}),
 })
 /** Two-edge snapping on a 1/64 px grid, so a stationary edge never jiggles. */
 const grid = (v: number) => Math.round(v * 64) / 64

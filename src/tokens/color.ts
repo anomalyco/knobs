@@ -1,72 +1,40 @@
 /**
- * The colour maths the theme generator needs and nothing more: OKLCH ↔ sRGB (Björn Ottosson's
- * OKLab matrices), hex parsing and formatting with alpha, and APCA 0.0.98G contrast.
+ * The colour maths the theme generator needs and nothing more: OKLCH ↔ sRGB (shared Björn Ottosson
+ * engine), hex parsing and formatting with alpha, and APCA 0.0.98G contrast.
  */
+import {
+  clamp01,
+  linearRgbToOklch,
+  linearToSrgb,
+  oklchToGamutLinearRgba,
+  oklchToLinearRgb,
+  srgbToLinear,
+  type LinearRgba,
+  type Oklch,
+} from "../shared/color-math.js"
 
 /** Linear-light sRGB, each channel 0–1, plus straight (not premultiplied) alpha. */
-export type Rgba = readonly [r: number, g: number, b: number, a: number]
+export type Rgba = LinearRgba
+export type { Oklch }
 
-export interface Oklch {
-  /** Perceived lightness, 0–1. */
-  readonly l: number
-  readonly c: number
-  /** Hue in degrees. */
-  readonly h: number
-  readonly alpha?: number
-}
-
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
-
-export const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-export const toGamma = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)
+export const toLinear = srgbToLinear
+export const toGamma = linearToSrgb
 
 /** Linear sRGB → OKLCH. */
 export function linearToOklch([r, g, b, a]: Rgba): Oklch {
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
-  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
-  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
-  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
-  const c = Math.hypot(A, B)
-  const h = c < 1e-7 ? 0 : ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360
-  return { l: L, c, h, alpha: a }
+  return linearRgbToOklch(r, g, b, a)
 }
 
 /** OKLCH → linear sRGB, unclamped (may fall outside the gamut). */
-export function oklchToLinear({ l: L, c, h, alpha = 1 }: Oklch): Rgba {
-  const hr = (h * Math.PI) / 180
-  const A = c * Math.cos(hr)
-  const B = c * Math.sin(hr)
-  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3
-  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3
-  const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3
-  return [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-    alpha,
-  ]
+export function oklchToLinear({ l, c, h, alpha = 1 }: Oklch): Rgba {
+  const [r, g, b] = oklchToLinearRgb({ l, c, h })
+  return [r, g, b, alpha]
 }
-
-const inGamut = ([r, g, b]: Rgba) => [r, g, b].every((x) => x >= -1e-5 && x <= 1 + 1e-5)
 
 /** OKLCH → linear sRGB inside the gamut, reducing chroma (keeping L and h) when it doesn't fit. */
 export function oklchToLinearInGamut(color: Oklch): Rgba {
-  let rgb = oklchToLinear(color)
-  if (inGamut(rgb)) return clampRgba(rgb)
-  let lo = 0
-  let hi = color.c
-  for (let i = 0; i < 24; i++) {
-    const mid = (lo + hi) / 2
-    rgb = oklchToLinear({ ...color, c: mid })
-    if (inGamut(rgb)) lo = mid
-    else hi = mid
-  }
-  return clampRgba(oklchToLinear({ ...color, c: lo }))
+  return oklchToGamutLinearRgba(color)
 }
-
-const clampRgba = ([r, g, b, a]: Rgba): Rgba => [clamp01(r), clamp01(g), clamp01(b), clamp01(a)]
 
 /** Parses `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `oklch(L% C H / A)` and `rgb()/rgba()`. */
 export function parseColor(input: string): Rgba {

@@ -392,7 +392,7 @@ export interface MeterField extends ReadoutMeta {
   /** From this value on, the critical colour (`--k-critical`). */
   readonly critical?: number
 }
-/** A compact table of 2–4 columns: rows of cells, or a key-value record. */
+/** A compact table of 1–6 columns: rows of cells, or a key-value record. */
 export interface TableField extends ReadoutMeta {
   readonly kind: "table"
   /** Column headings; the first sits under the row's label. */

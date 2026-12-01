@@ -742,6 +742,10 @@ class GpuOverlayManager {
   private frameCount = 0
   private skippedFrames = 0
   private listenersAttached = false
+  private listenerAbort: AbortController | null = null
+  private docMo: MutationObserver | null = null
+  private reducedMotion = false
+  private readonly viewData = new Float32Array(4)
 
   private styleVersion = 1
   private layoutVersion = 1
@@ -907,16 +911,15 @@ class GpuOverlayManager {
       this.backdrops.delete(panel)
       delete panel.root.dataset.gpuActive
       delete panel.root.dataset.renderer
-      this.publishDiagnostics()
       if (this.panels.size === 0) {
         if (this.rafId) this.win.cancelAnimationFrame(this.rafId)
         this.rafId = 0
         this.sleeping = true
-        this.canvas?.remove()
-        this.atlas.detach()
-        this.canvas = null
-        this.context = null
+        this.detachGlobalListeners()
+        this.teardownGpu()
+        this.publishDiagnostics()
       } else {
+        this.publishDiagnostics()
         this.wake()
       }
     }
@@ -935,21 +938,34 @@ class GpuOverlayManager {
   private attachGlobalListeners() {
     if (this.listenersAttached) return
     this.listenersAttached = true
+    const abort = new AbortController()
+    this.listenerAbort = abort
+    const { signal } = abort
     const win = this.win
     const bumpLayout = () => {
       this.layoutVersion++
       this.wake()
     }
-    win.addEventListener("scroll", this.wake, { capture: true, passive: true })
-    win.addEventListener("resize", bumpLayout, { passive: true })
+    win.addEventListener("scroll", this.wake, { capture: true, passive: true, signal })
+    win.addEventListener("resize", bumpLayout, { passive: true, signal })
     // knobs/ui splits announce panes resizing, collapsing and sliding.
-    this.doc.addEventListener("knobs-layout", bumpLayout)
-    win.visualViewport?.addEventListener("resize", bumpLayout, { passive: true })
-    win.visualViewport?.addEventListener("scroll", this.wake, { passive: true })
-    this.doc.addEventListener("pointermove", this.onDocPointer, { passive: true })
+    this.doc.addEventListener("knobs-layout", bumpLayout, { signal })
+    win.visualViewport?.addEventListener("resize", bumpLayout, { passive: true, signal })
+    win.visualViewport?.addEventListener("scroll", this.wake, { passive: true, signal })
+    this.doc.addEventListener("pointermove", this.onDocPointer, { passive: true, signal })
     for (const ev of ["pointerdown", "pointerup", "focusin", "focusout", "keydown"] as const) {
-      this.doc.addEventListener(ev, this.wake, { capture: true, passive: true })
+      this.doc.addEventListener(ev, this.wake, { capture: true, passive: true, signal })
     }
+    const mq = win.matchMedia?.("(prefers-reduced-motion: reduce)")
+    this.reducedMotion = mq?.matches ?? false
+    mq?.addEventListener?.(
+      "change",
+      () => {
+        this.reducedMotion = mq.matches
+        this.wake()
+      },
+      { signal },
+    )
     const docMo = new MutationObserver(() => {
       this.styleVersion++
       this.wake()
@@ -965,6 +981,50 @@ class GpuOverlayManager {
         characterData: true,
       })
     }
+    this.docMo = docMo
+  }
+
+  private detachGlobalListeners() {
+    if (!this.listenersAttached) return
+    this.listenersAttached = false
+    this.listenerAbort?.abort()
+    this.listenerAbort = null
+    this.docMo?.disconnect()
+    this.docMo = null
+  }
+
+  private teardownGpu() {
+    this.canvas?.remove()
+    this.canvas = null
+    this.context = null
+    this.atlas.detach()
+    const dev = this.device
+    this.device = null
+    this.pipeline = null
+    this.bindGroup = null
+    for (const res of [
+      this.primBuffer,
+      this.viewBuffer,
+      this.pointBuffer,
+      this.maskBuffer,
+      this.labelTexture,
+    ]) {
+      try {
+        res?.destroy?.()
+      } catch {}
+    }
+    this.primBuffer = null
+    this.viewBuffer = null
+    this.pointBuffer = null
+    this.maskBuffer = null
+    this.labelTexture = null
+    try {
+      dev?.destroy?.()
+    } catch {}
+    this.prevPrimCount = -1
+    this.prevPointCount = -1
+    this.prevCanvasW = 0
+    this.prevCanvasH = 0
   }
 
   private onDocPointer = (e: PointerEvent) => {
@@ -1024,10 +1084,17 @@ class GpuOverlayManager {
       const nav = this.win.navigator as any
       const adapter = await nav?.gpu?.requestAdapter({ powerPreference: "high-performance" })
       if (!adapter) throw new Error("No WebGPU adapter")
-      const device = await adapter.requestDevice()
-      this.device = device
       this.supported = true
       this.failed = false
+      if (this.panels.size === 0) return false
+      const device = await adapter.requestDevice()
+      if (this.panels.size === 0) {
+        try {
+          device.destroy?.()
+        } catch {}
+        return false
+      }
+      this.device = device
 
       device.lost.then(() => {
         if (this.device !== device) return
@@ -3684,8 +3751,7 @@ class GpuOverlayManager {
         clip,
       )
     }
-    this.drawSeparator(row.row, rRect, cardClip)
-    this.drawFocus(row.row, this.hasFocusVisible(row.row), rRect, cardClip)
+    this.drawRowOverlay(row.row, rRect, cardClip)
   }
 
   private drawRange(
@@ -5752,9 +5818,8 @@ class GpuOverlayManager {
       this.canvas.height = pixelH
     }
 
-    const reducedMotion = win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false
     this.frameNow = now
-    const anyMoving = this.buildScene(dt, dpr, reducedMotion)
+    const anyMoving = this.buildScene(dt, dpr, this.reducedMotion)
 
     if (!this.dirty && !anyMoving && this.isDataUnchanged(pixelW, pixelH)) {
       this.skippedFrames++
@@ -5803,11 +5868,11 @@ class GpuOverlayManager {
           this.points.byteOffset,
           this.pointCount * 8,
         )
-      this.device.queue.writeBuffer(
-        this.viewBuffer,
-        0,
-        new Float32Array([cssW, cssH, dpr, now / 1000]),
-      )
+      this.viewData[0] = cssW
+      this.viewData[1] = cssH
+      this.viewData[2] = dpr
+      this.viewData[3] = now / 1000
+      this.device.queue.writeBuffer(this.viewBuffer, 0, this.viewData)
 
       const encoder = this.device.createCommandEncoder()
       const pass = encoder.beginRenderPass({
