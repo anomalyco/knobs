@@ -7,7 +7,10 @@
   "author": "Kit Langton",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kitlangton/knobs.git"
+    "url": "git+https://github.com/anomalyco/knobs.git"
+  },
+  "bugs": {
+    "url": "https://github.com/anomalyco/knobs/issues"
   },
   "homepage": "https://knobs.kitlangton.com",
   "publishConfig": {

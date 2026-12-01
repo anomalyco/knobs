@@ -455,7 +455,7 @@ describe("panning a row of options", () => {
 })
 
 describe("native momentum (WheelEvent.momentum, Chromium 151+)", () => {
-  /** A recorded Brave 155 flick (Kit's Pro): its momentum events marked as the browser marks them. */
+  /** A recorded Brave 155 flick (macOS): its momentum events marked as the browser marks them. */
   const brave = (file: string, liftAt: number) => {
     const { events } = JSON.parse(
       readFileSync(new URL(`./fixtures/kit-traces/${file}`, import.meta.url), "utf8"),

@@ -44,7 +44,7 @@ const doc: WalkthroughDoc = {
   sections: [
     {
       title: "The card moves and the button recolours",
-      link: "https://github.com/kitlangton/knobs/pull/415",
+      link: "https://github.com/anomalyco/knobs/pull/415",
       status: "ready",
       steps: [
         {
@@ -79,7 +79,7 @@ const doc: WalkthroughDoc = {
     },
     {
       title: "The spring behind it",
-      link: "https://github.com/kitlangton/knobs/pull/412",
+      link: "https://github.com/anomalyco/knobs/pull/412",
       status: "needs-taste",
       steps: [
         {

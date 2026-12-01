@@ -194,9 +194,6 @@ export function sampleAt(x: number, w: number, capacity: number, length: number)
   return i >= 0 && i < length ? i : -1
 }
 
-export interface SparkScene {
-  readonly ops: PlotOp[]
-}
 /** A sparkline: a soft area under its line, the newest sample dotted; hovered, its min and max. */
 export function sparkScene(o: {
   ring: Ring

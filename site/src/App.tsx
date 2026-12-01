@@ -155,7 +155,7 @@ export function App() {
         <a className="topbar-link" href="#examples">
           Examples
         </a>
-        <a className="topbar-link" href="https://github.com/kitlangton/knobs">
+        <a className="topbar-link" href="https://github.com/anomalyco/knobs">
           GitHub
         </a>
         <ThemeToggle />
@@ -377,7 +377,7 @@ export function App() {
           </ul>
           <p className="footnote">
             Add <C>?gpu</C> to any page for the WebGPU renderer.{" "}
-            <a href="https://github.com/kitlangton/knobs">Source on GitHub</a>.
+            <a href="https://github.com/anomalyco/knobs">Source on GitHub</a>.
           </p>
         </footer>
       </main>
