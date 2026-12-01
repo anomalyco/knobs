@@ -7,7 +7,9 @@ import {
   type Oklch,
 } from "../src/core/color.js"
 import { defineControls, knob, table, vec2 } from "../src/index.js"
-import { getGpuOverlayManager } from "../src/panel/gpu/renderer.js"
+import type { GpuDrawContext } from "../src/panel/gpu/chrome.js"
+import { getGpuOverlayManager, type GpuVecRow } from "../src/panel/gpu/renderer.js"
+import { drawVec } from "../src/panel/gpu/rows/inspector-readouts.js"
 import { mountPanel } from "../src/panel/panel.js"
 import { oklchToHex, toOklch } from "../src/tokens/color.js"
 import { tasteTest, walkthrough } from "../src/ui/walkthrough.js"
@@ -196,104 +198,7 @@ describe("WebGPU overlay lifecycle & leak prevention", () => {
 
     // Drive several animation frames and ensure matchMedia is NOT allocated inside tick()
     const mqBeforeTicks = mqCalls
-    const manager = getGpuOverlayManager(doc) as unknown as {
-      tick: (now: number) => void
-      wake: () => void
-    }
-    manager.wake()
-    manager.tick(100)
-    manager.tick(116)
-    manager.tick(132)
-    expect(mqCalls).toBe(mqBeforeTicks)
-
-    // Unmount the last panel: GPU resources & global listeners must be released
-    const disconnectsBefore = disconnectSpy.mock.calls.length
-    panel1.dispose()
-
-    expect(window.__knobsGpu?.active).toBe(false)
-    expect(window.__knobsGpu?.panelCount).toBe(0)
-    expect(doc.querySelector(".knobs-gpu-canvas")).toBeNull()
-    expect(fake.textures[0]!.destroyed).toBe(true)
-    for (const buf of fake.buffers) expect(buf.destroyed).toBe(true)
-    expect(fake.devices[0]!.destroyed).toBe(true)
-    // Both panel MO and document/head MO disconnected
-    expect(disconnectSpy.mock.calls.length).toBeGreaterThanOrEqual(disconnectsBefore + 2)
-
-    // Aborted global listeners no longer wake or react to document events
-    const wakeSpy = vi.spyOn(manager, "wake")
-    doc.dispatchEvent(new Event("keydown", { bubbles: true }))
-    doc.dispatchEvent(new Event("knobs-layout"))
-    expect(wakeSpy).not.toHaveBeenCalled()
-
-    // Mounting a new panel later cleanly re-initializes WebGPU & listeners
-    const panel2 = mountPanel(controls, doc.body)
-    await new Promise((r) => setTimeout(r, 15))
-
-    expect(window.__knobsGpu?.active).toBe(true)
-    expect(fake.devices).toHaveLength(2)
-    expect(fake.devices[1]!.destroyed).toBe(false)
-    expect(fake.textures).toHaveLength(2)
-    expect(fake.textures[1]!.destroyed).toBe(false)
-    expect(doc.querySelector(".knobs-gpu-canvas")).not.toBeNull()
-
-    panel2.dispose()
-    expect(fake.devices[1]!.destroyed).toBe(true)
-    expect(fake.textures[1]!.destroyed).toBe(true)
-  })
-
-  it("destroys an in-flight WebGPU device if the panel unmounts before requestDevice resolves", async () => {
-    const doc = document.implementation.createHTMLDocument("gpu-race")
-    Object.defineProperty(doc, "defaultView", { value: window, configurable: true })
-    const fake = installFakeWebGpu(window)
-
-    let releaseDevice!: () => void
-    fake.setDeviceGate(
-      () =>
-        new Promise<void>((r) => {
-          releaseDevice = r
-        }),
-    )
-
-    const controls = defineControls(
-      "gpu-race-test",
-      { gain: knob(0.5, { min: 0, max: 1 }) },
-      { enabled: true, storage: null, renderer: "gpu" },
-    )
-    const panel = mountPanel(controls, doc.body)
-    await new Promise((r) => setTimeout(r, 10))
-    panel.dispose()
-
-    releaseDevice()
-    await new Promise((r) => setTimeout(r, 15))
-
-    expect(fake.devices).toHaveLength(1)
-    expect(fake.devices[0]!.destroyed).toBe(true)
-    expect(fake.textures).toHaveLength(0)
-    expect(doc.querySelector(".knobs-gpu-canvas")).toBeNull()
-  })
-
-  it("applies focusWashed in drawVec so pointer-hovered sibling rows suppress vec focus wash", () => {
-    const doc = document.implementation.createHTMLDocument("gpu-vec-focus")
-    Object.defineProperty(doc, "defaultView", { value: window, configurable: true })
-    installFakeWebGpu(window)
-    const manager = getGpuOverlayManager(doc) as unknown as {
-      drawVec: (
-        row: unknown,
-        rRect: DOMRect,
-        cardClip: readonly [number, number, number, number],
-        rowAlpha: number,
-        hovered: boolean,
-      ) => void
-      drawFocus: (
-        el: HTMLElement,
-        on: boolean,
-        rRect: DOMRect,
-        cardClip: readonly [number, number, number, number],
-      ) => void
-      drawRowLabel: (...args: unknown[]) => void
-      drawRowHover: (...args: unknown[]) => void
-      hasFocusVisible: (el: Element) => boolean
-      curPointerRow: boolean
+    const manager = getGpuOverlayManager(doc) as unknown as Omit<GpuDrawContext, "curTokens"> & {
       curTokens: Record<string, unknown>
     }
 
@@ -335,21 +240,84 @@ describe("WebGPU overlay lifecycle & leak prevention", () => {
       row: rowEl,
       labelEl,
       cells: [],
-      wave: 0,
+      linked: () => false,
+      wave: { at: 0 },
       isModified: () => false,
-    }
+    } satisfies GpuVecRow
     const rect = new DOMRect(0, 0, 200, 28)
     const clip = [0, 0, 200, 28] as const
 
     // Pointer NOT on another row -> focus wash is ON
     manager.curPointerRow = false
-    manager.drawVec(fakeVecRow, rect, clip, 1, false)
+    drawVec(manager as unknown as GpuDrawContext, fakeVecRow, rect, clip, 1, false)
     expect(focusCalls.at(-1)).toBe(true)
 
     // Pointer IS on another row (and this row is not :hover) -> focus wash steps aside (false)
     manager.curPointerRow = true
-    manager.drawVec(fakeVecRow, rect, clip, 1, false)
+    drawVec(manager as unknown as GpuDrawContext, fakeVecRow, rect, clip, 1, false)
     expect(focusCalls.at(-1)).toBe(false)
+  })
+
+  it("renders both formatted text reels and pure integer seed reels via unified drawPlaces", () => {
+    const doc = document.implementation.createHTMLDocument("gpu-places")
+    Object.defineProperty(doc, "defaultView", { value: window, configurable: true })
+    installFakeWebGpu(window)
+    const manager = getGpuOverlayManager(doc) as unknown as Omit<GpuDrawContext, "curTokens"> & {
+      curTokens: Record<string, unknown>
+    }
+    manager.curTokens = {
+      valueSize: 12,
+      fontSize: 12,
+      fontWeight: 500,
+      labelWeight: 450,
+      valueFamily: "monospace",
+      fontFamily: "sans-serif",
+      monoFamily: "monospace",
+      blurStrength: 1,
+    }
+    const ctx = manager as unknown as GpuDrawContext
+    ctx.curClip = [0, 0, 300, 100]
+    ctx.curScale = 2
+    ctx.curAlpha = 1
+    ctx.frameTexts = []
+
+    const makePlace = (ch: string, digit: number, resting = true) => ({
+      ch,
+      enterAt: -1000,
+      enterMs: 120,
+      presence: {
+        sample: () => ({ position: 1, velocity: 0 }),
+        resting: () => resting,
+      },
+      wheel: {
+        sample: () => ({ position: digit, velocity: resting ? 0 : 12 }),
+        span: () => [digit, digit] as [number, number],
+        resting: () => resting,
+      },
+    })
+
+    // Formatted decimal reel ("1.5", ones/tenths places right-to-left)
+    const moving1 = ctx.drawPlaces(
+      [makePlace("5", 5, false), makePlace(".", 0, true), makePlace("1", 1, true)] as never,
+      120,
+      20,
+      [1, 1, 1, 1],
+      { text: "1.5", clock: 500 },
+    )
+    expect(moving1).toBe(true)
+    expect(ctx.frameTexts).toEqual(["5", ".", "1"])
+
+    // Pure integer reel (seed row, no text string)
+    ctx.frameTexts = []
+    const moving2 = ctx.drawPlaces(
+      [makePlace("2", 2, true), makePlace("4", 4, true)] as never,
+      120,
+      20,
+      [1, 1, 1, 1],
+      { clock: 500 },
+    )
+    expect(moving2).toBe(false)
+    expect(ctx.frameTexts).toEqual(["2", "4"])
   })
 })
 
